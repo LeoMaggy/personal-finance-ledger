@@ -15,5 +15,45 @@ services:
     ports:
       - "1025:1025"                 # SMTP: the app sends mail here
       - "8025:8025"                 # web inbox: http://localhost:8025
+  kafka:
+    image: apache/kafka:4.3.1
+    container_name: ledger-kafka
+    ports:
+      - "9092:9092"                     # for the app running in IntelliJ
+    environment:
+      # One node that is both broker and KRaft controller (no ZooKeeper)
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      CLUSTER_ID: 4L6g3nShT-eMCtK--X86sw
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # Two client listeners: HOST for your laptop, DOCKER for other containers (Kafka UI)
+      KAFKA_LISTENERS: CONTROLLER://:29093,HOST://:9092,DOCKER://:19092
+      KAFKA_ADVERTISED_LISTENERS: HOST://localhost:9092,DOCKER://kafka:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,HOST:PLAINTEXT,DOCKER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: DOCKER
+      # A single broker can only keep one copy of Kafka's internal topics
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"   # topics are declared by the app, not created by typos
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+
+  kafka-ui:
+    image: kafbat/kafka-ui:v1.5.0
+    container_name: ledger-kafka-ui
+    depends_on: [ kafka ]
+    ports:
+        - "8091:8080"                     # http://localhost:8091
+    environment:
+        KAFKA_CLUSTERS_0_NAME: local
+        KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:19092
+
 volumes:
   pgdata:
+  kafka-data:

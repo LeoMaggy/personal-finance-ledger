@@ -1,0 +1,6 @@
+#Active with the "kafka" spring profile: events and emails go through kafka
+debug:
+  enabled: true                     # log every event and email, for local debugging
+app:
+  kafka:
+    enabled: true                       # on by default: AWS and CI run without Kafka
