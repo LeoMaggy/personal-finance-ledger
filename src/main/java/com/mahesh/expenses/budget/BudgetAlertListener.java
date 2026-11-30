@@ -1,9 +1,9 @@
 package com.mahesh.expenses.budget;
 
 import com.mahesh.expenses.notification.EmailNotifier;
+import com.mahesh.expenses.notification.NotificationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.mail.MailException;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -27,7 +27,7 @@ public class BudgetAlertListener {
             log.info("Budget threshold reached: {}", event);
             emailNotifier.sendBudgetAlert(event.email(), event.categoryName(), event.threshold(),
                     event.spent(), event.limit(), event.month());
-        } catch (MailException e) {
+        } catch (NotificationException e) {
             log.warn("Budget alert email to {} failed: {}", event.email(), e.getMessage());
         }
     }

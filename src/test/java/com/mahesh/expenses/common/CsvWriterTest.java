@@ -41,6 +41,6 @@ class CsvWriterTest {
 
     @Test
     void rowJoinsCellsAndEndsWithCrlf() {
-        assertThat(CsvWriter.row(Arrays.asList("a", null, 5))).isEqualTo("a,,5\n");
+        assertThat(CsvWriter.row(Arrays.asList("a", null, 5))).isEqualTo("a,,5\r\n");
     }
 }

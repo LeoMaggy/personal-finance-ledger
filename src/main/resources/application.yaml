@@ -5,10 +5,14 @@ app:
     ttl: 1h                        # token lifetime; Spring converts "1h" into a Duration
     issuer: finance-ledger
   reminders:
-    cron: "0 * * * * *"              # second minute hour day month weekday: 9:00 AM daily    //0 * * * * *   //0 0 9 * * *
+    cron: "0 0 9 * * *"              # second minute hour day month weekday: 9:00 AM daily    //0 * * * * *   //0 0 9 * * *
     zone: Asia/Kolkata               # the users' time zone, not the server's
   mail:
     from: "Finance Ledger <no-reply@finance-ledger.local>"
+  kafka:
+    enabled: false                       # off by default: AWS and CI run without Kafka
+    retry-interval-ms: 2000              # pause between attempts for a failing message
+    retry-attempts: 3                    # then it goes to the dead-letter topic
 spring:
   application:
     name: finance-ledger
@@ -43,6 +47,24 @@ spring:
     cache-names: monthlySummary
     caffeine:
       spec: maximumSize=10000,expireAfterWrite=10m  # TTL = safety net for missed evictions
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all                          # confirmed only when safely stored
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      properties:
+        max.block.ms: 10000              # give up after 10 s if the broker is down (default 60 s)
+    consumer:
+      auto-offset-reset: earliest        # a new group starts from the oldest message it can see
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # ErrorHandlingDeserializer wraps the JSON one: an unreadable message becomes an error,
+      # handled once, instead of crashing the consumer on every poll (a "poison pill")
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        # The JSON deserializer only creates classes from these packages (named by the producer's type header)
+        spring.json.trusted.packages: com.mahesh.expenses.events,com.mahesh.expenses.notification
 management:
   endpoints:
     web:

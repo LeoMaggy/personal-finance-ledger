@@ -7,6 +7,7 @@ import com.mahesh.expenses.budget.BudgetService;
 import com.mahesh.expenses.category.Category;
 import com.mahesh.expenses.category.CategoryType;
 import com.mahesh.expenses.common.*;
+import com.mahesh.expenses.events.TransactionEvent;
 import com.mahesh.expenses.idempotency.IdempotencyService;
 import com.mahesh.expenses.transaction.TransactionDtos.*;
 import com.mahesh.expenses.account.AccountService;
@@ -106,6 +107,8 @@ public TransactionService(UserRepository users, CurrentUser currentUser, Transac
 
         // Day 6: report cache
         eventPublisher.publishEvent(TransactionsChanged.of(currentUser.id(), transactionSaved.getTransactionDate()));
+        //Day 7: Kafka event
+        eventPublisher.publishEvent(TransactionEvent.of(TransactionEvent.Kind.RECORDED, transactionSaved));
 
         return transactionSaved;
     }
@@ -142,6 +145,8 @@ public TransactionService(UserRepository users, CurrentUser currentUser, Transac
 
         // Day 6: report cache
         eventPublisher.publishEvent(TransactionsChanged.of(currentUser.id(), saved.getTransactionDate()));
+        //Day 7: Kafka event
+        eventPublisher.publishEvent(TransactionEvent.of(TransactionEvent.Kind.RECORDED, saved));
         return saved;
     }
 
@@ -164,6 +169,9 @@ public TransactionService(UserRepository users, CurrentUser currentUser, Transac
         transactions.delete(txn);
         // Day 6: report cache
         eventPublisher.publishEvent(TransactionsChanged.of(currentUser.id(), txn.getTransactionDate()));
+        //Day 7: Kafka event
+        eventPublisher.publishEvent(TransactionEvent.of(TransactionEvent.Kind.DELETED, txn));
+
         auditService.record(AuditAction.TRANSACTION_DELETED, EntityType.TRANSACTION.name(), txn.getId(),
                 "%s %s reversed".formatted(txn.getType(), txn.getAmount()));
     }

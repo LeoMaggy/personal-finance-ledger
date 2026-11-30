@@ -2,10 +2,10 @@ package com.mahesh.expenses.recurring;
 
 
 import com.mahesh.expenses.notification.EmailNotifier;
+import com.mahesh.expenses.notification.NotificationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.MailException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,7 +51,7 @@ public class ReminderJob {
                         bill.getNextDueDate(), bill.getAccount().getName());
                 bill.markReminded();    // saved at commit by dirty checking
                 sent++;
-            }catch(MailException e){
+            }catch(NotificationException e){
                 // Not marked, so tomorrow's run tries again: at-least-once delivery
                 log.warn("Could not send reminder for recurring expense {}: {}", bill.getId(), e.getMessage());
             }
